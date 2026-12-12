@@ -109,13 +109,6 @@ class ImageEffectsApp:
         ).grid(
             row=0, column=1, padx=4, pady=4, sticky="ew"
         )
-        tk.Button(
-            self.actions,
-            text="Open place example",
-            command=lambda: show_place_example(self.root),
-        ).grid(
-            row=1, column=0, columnspan=2, padx=4, pady=4, sticky="ew"
-        )
         self.save_button = tk.Button(
             self.actions,
             text="Save modified image",
@@ -123,7 +116,7 @@ class ImageEffectsApp:
             state=tk.DISABLED,
         )
         self.save_button.grid(
-            row=2, column=0, columnspan=2, padx=4, pady=4, sticky="ew"
+            row=1, column=0, columnspan=2, padx=4, pady=4, sticky="ew"
         )
 
 
@@ -418,25 +411,6 @@ def show_preview_add_noise(
     )
     tk.Label(window, textvariable=result, wraplength=400).pack(padx=12, pady=8)
     tk.Button(window, text="Close this window", command=window.destroy).pack(pady=8)
-
-
-def show_place_example(root: tk.Tk) -> None:
-    """Show place for a small, fixed-position example."""
-    window = tk.Toplevel(root)
-    window.title("place example")
-    window.geometry("360x180")
-
-    tk.Label(
-        window,
-        text="place positions widgets at fixed x/y coordinates.",
-    ).place(x=20, y=20)
-    tk.Button(window, text="Close", command=window.destroy).place(x=20, y=70)
-    tk.Label(
-        window,
-        text="Useful for overlays; usually not ideal for a resizable form.",
-        wraplength=180,
-        justify="left",
-    ).place(x=120, y=65)
 
 
 
