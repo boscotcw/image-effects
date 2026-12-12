@@ -24,7 +24,9 @@ class ImageEffectsApp:
         self.root = tk.Tk()
         self.selected_file = tk.StringVar(value="No file selected.")
         self.original_image: Image.Image | None = None
+        self.current_preview: Image.Image | None = None
         self.preview_image: ImageTk.PhotoImage | None = None
+        self._preview_resize_job: str | None = None
         self.noise_parameters = NoiseParameters()
         self._build_ui()
 
@@ -58,6 +60,7 @@ class ImageEffectsApp:
         self.preview.grid(row=0, column=1, sticky="nsew", padx=12, pady=8)
         self.preview_label = tk.Label(self.preview, text="Choose an image to preview")
         self.preview_label.pack(fill="both", expand=True)
+        self.preview_label.bind("<Configure>", self._schedule_preview_resize)
 
 
     def _build_actions(self):
@@ -96,8 +99,36 @@ class ImageEffectsApp:
             self._display_preview(image)
 
     def _display_preview(self, image: Image.Image) -> None:
-        preview = image.copy()
-        preview.thumbnail((500, 400))
+        self.current_preview = image.copy()
+        self._render_preview()
+
+    def _schedule_preview_resize(self, event: tk.Event) -> None:
+        RESIZE_DELAY_MS = 50
+        if event.width <= 1 or event.height <= 1:
+            return
+        if self._preview_resize_job is not None:
+            self.root.after_cancel(self._preview_resize_job)
+        self._preview_resize_job = self.root.after(RESIZE_DELAY_MS, self._render_preview)
+
+    def _render_preview(self) -> None:
+        self._preview_resize_job = None
+        if self.current_preview is None:
+            return
+
+        width = self.preview_label.winfo_width()
+        height = self.preview_label.winfo_height()
+        if width <= 1 or height <= 1:
+            return
+
+        scale = min(
+            width / self.current_preview.width,
+            height / self.current_preview.height,
+        )
+        size = (
+            max(1, round(self.current_preview.width * scale)),
+            max(1, round(self.current_preview.height * scale)),
+        )
+        preview = self.current_preview.resize(size, Image.Resampling.LANCZOS)
         self.preview_image = ImageTk.PhotoImage(preview)
         self.preview_label.configure(image=self.preview_image, text="")
 
