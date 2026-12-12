@@ -1,5 +1,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 
 import tkinter as tk
 from tkinter import colorchooser, filedialog, messagebox
@@ -33,10 +35,23 @@ def hex_to_rgb(color: str) -> tuple[int, int, int]:
     return tuple(int(value[index:index + 2], 16) for index in (0, 2, 4))
 
 
+def save_timestamped_image(image: Image.Image, source_path: Path) -> Path:
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    filename = f"{source_path.stem}_edited_{timestamp}"
+    output_path = source_path.with_name(f"{filename}.png")
+    suffix = 1
+    while output_path.exists():
+        output_path = source_path.with_name(f"{filename}_{suffix}.png")
+        suffix += 1
+    image.save(output_path, format="PNG")
+    return output_path
+
+
 class ImageEffectsApp:
     def __init__(self) -> None:
         self.root = tk.Tk()
         self.selected_file = tk.StringVar(value="No file selected.")
+        self.status_message = tk.StringVar(value="Choose an image to begin.")
         self.original_image: Image.Image | None = None
         self.current_preview: Image.Image | None = None
         self.preview_image: ImageTk.PhotoImage | None = None
@@ -64,9 +79,9 @@ class ImageEffectsApp:
         self.mainframe.columnconfigure(1, weight=3)
         self._build_preview()
         self._build_actions()
-        # tk.Label(self.mainframe, textvariable=self.selected_file, wraplength=440).grid(
-        #     row=1, column=0, columnspan=2, sticky="ew", padx=16, pady=8
-        # )
+        tk.Label(self.mainframe, textvariable=self.status_message, wraplength=700).grid(
+            row=1, column=0, columnspan=2, sticky="ew", padx=16, pady=8
+        )
 
 
     def _build_preview(self):
@@ -101,6 +116,15 @@ class ImageEffectsApp:
         ).grid(
             row=1, column=0, columnspan=2, padx=4, pady=4, sticky="ew"
         )
+        self.save_button = tk.Button(
+            self.actions,
+            text="Save modified image",
+            command=self._save_modified_image,
+            state=tk.DISABLED,
+        )
+        self.save_button.grid(
+            row=2, column=0, columnspan=2, padx=4, pady=4, sticky="ew"
+        )
 
 
     def run(self) -> None:
@@ -111,6 +135,7 @@ class ImageEffectsApp:
         if image is not None:
             self.original_image = image
             self._display_preview(image)
+            self.status_message.set(f"Loaded {Path(self.selected_file.get()).name}")
 
     def _display_preview(self, image: Image.Image) -> None:
         self.current_preview = image.copy()
@@ -145,6 +170,7 @@ class ImageEffectsApp:
         preview = self.current_preview.resize(size, Image.Resampling.LANCZOS)
         self.preview_image = ImageTk.PhotoImage(preview)
         self.preview_label.configure(image=self.preview_image, text="")
+        self.save_button.configure(state=tk.NORMAL)
 
     def _open_noise_window(self) -> None:
         if self.original_image is None:
@@ -181,6 +207,22 @@ class ImageEffectsApp:
             rounded_blobs=rounded_blobs,
         )
         self._display_preview(result)
+        self.status_message.set("Modified preview ready to save.")
+
+    def _save_modified_image(self) -> None:
+        if self.current_preview is None:
+            return
+        source_path = Path(self.selected_file.get())
+        try:
+            output_path = save_timestamped_image(self.current_preview, source_path)
+        except OSError as error:
+            messagebox.showerror(
+                "Could not save image",
+                f"The modified image could not be saved:\n{error}",
+                parent=self.root,
+            )
+            return
+        self.status_message.set(f"Saved to {output_path}")
 
 
 def choose_image_file(
