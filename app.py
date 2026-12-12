@@ -1,12 +1,86 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
+DEFAULT_WINDOW_SIZE = (800, 600)
+MIN_WINDOW_SIZE = (600, 400)
+
+class ImageEffectsApp:
+    def __init__(self) -> None:
+        self.root = tk.Tk()
+        self.selected_file = tk.StringVar(value="No file selected.")
+        self.preview_image: ImageTk.PhotoImage | None = None
+        self._build_ui()
 
 
-def choose_file(
+    def _build_ui(self):
+        self.root.title("Simple image effects")
+        self.root.geometry(f"{DEFAULT_WINDOW_SIZE[0]}x{DEFAULT_WINDOW_SIZE[1]}")
+        self.root.minsize(MIN_WINDOW_SIZE[0], MIN_WINDOW_SIZE[1])
+        tk.Label(self.root, text="Simple image effect editor", font=("TkDefaultFont", 16)).pack(
+            padx=16, pady=(16, 16)
+        )
+        self._build_mainframe()
+
+
+    def _build_mainframe(self):
+        self.mainframe = tk.Frame(self.root, padx=12, pady=12, relief=tk.GROOVE, borderwidth=1)
+        self.mainframe.pack(fill="both", expand=True, padx=12, pady=12)
+        self.mainframe.rowconfigure(0, weight=3)
+        self.mainframe.rowconfigure(1)
+        self.mainframe.columnconfigure(0, weight=2)
+        self.mainframe.columnconfigure(1, weight=3)
+        self._build_preview()
+        self._build_actions()
+        # tk.Label(self.mainframe, textvariable=self.selected_file, wraplength=440).grid(
+        #     row=1, column=0, columnspan=2, sticky="ew", padx=16, pady=8
+        # )
+
+
+    def _build_preview(self):
+        self.preview = tk.Frame(self.mainframe, padx=12, pady=12, width=440, relief=tk.GROOVE)
+        self.preview.grid(row=0, column=1, sticky="nsew", padx=12, pady=8)
+        self.preview_label = tk.Label(self.preview, text="Choose an image to preview")
+        self.preview_label.pack(fill="both", expand=True)
+
+
+    def _build_actions(self):
+        self.actions = tk.Frame(self.mainframe, padx=12, pady=12, width=440, relief=tk.GROOVE)
+        self.actions.grid(row=0, column=0, sticky="new", padx=12, pady=8)
+        self.actions.columnconfigure(0, weight=1)
+        self.actions.columnconfigure(1, weight=1)
+        self.actions.rowconfigure(0, weight=1)
+        def choose_and_preview() -> None:
+            photo = choose_image_file(self.root, self.selected_file, self.preview_label)
+            if photo is not None:
+                self.preview_image = photo
+
+        tk.Button(self.actions, text="Choose an image...", command=choose_and_preview).grid(
+            row=0, column=0, padx=4, pady=4, sticky="ew",
+        )
+        tk.Button(
+            self.actions,
+            text="Open layout examples",
+            command=lambda: show_layout_examples(self.root),
+        ).grid(
+            row=0, column=1, padx=4, pady=4, sticky="ew"
+        )
+        tk.Button(
+            self.actions,
+            text="Open place example",
+            command=lambda: show_place_example(self.root),
+        ).grid(
+            row=1, column=0, columnspan=2, padx=4, pady=4, sticky="ew"
+        )
+
+
+    def run(self) -> None:
+        self.root.mainloop()
+
+
+def choose_image_file(
     root: tk.Tk,
     selected_file: tk.StringVar,
-    preview_label: tk.Label,
+    preview_label: tk.Label | None,
 ) -> ImageTk.PhotoImage | None:
     """Choose an image and display a scaled preview."""
     file_path = filedialog.askopenfilename(
@@ -31,7 +105,8 @@ def choose_file(
             return None
 
         selected_file.set(file_path)
-        preview_label.configure(image=photo, text="")
+        if preview_label is not None:
+            preview_label.configure(image=photo, text="")
         return photo
     return None
 
@@ -40,7 +115,7 @@ def show_layout_examples(root: tk.Tk) -> None:
     """Open a second window demonstrating pack, grid, and Toplevel."""
     window = tk.Toplevel(root)
     window.title("Layout examples")
-    window.geometry("440x320")
+    window.geometry(f"{DEFAULT_WINDOW_SIZE[0] // 2}x{DEFAULT_WINDOW_SIZE[1] // 2}")
 
     # pack stacks this window's sections vertically.
     tk.Label(
@@ -97,67 +172,7 @@ def show_place_example(root: tk.Tk) -> None:
     ).place(x=120, y=65)
 
 
-def main_window() -> None:
-    """Create the main application window."""
-    root = tk.Tk()
-    root.title("Simple image effects")
-    root.geometry("800x600")
-
-    selected_file = tk.StringVar(value="No file selected.")
-    preview_image: ImageTk.PhotoImage | None = None
-
-    tk.Label(root, text="Simple image effect editor", font=("TkDefaultFont", 16)).pack(
-        padx=16, pady=(16, 16)
-    )
-
-    mainframe = tk.Frame(root, padx=12, pady=12, relief=tk.GROOVE, borderwidth=0)
-    mainframe.pack(fill="both", expand=True, padx=12, pady=12)
-    mainframe.rowconfigure(0, weight=3)
-    mainframe.rowconfigure(1, weight=1)
-    mainframe.columnconfigure(0, weight=2)
-    mainframe.columnconfigure(1, weight=3)
-
-    actions = tk.Frame(mainframe, padx=12, pady=12, width=440, relief=tk.GROOVE)
-    actions.grid(row=0, column=0, sticky="nsew", padx=12, pady=8)
-    actions.columnconfigure(0, weight=1)
-    actions.columnconfigure(1, weight=1)
-
-    preview = tk.Frame(mainframe, padx=12, pady=12, width=440, relief=tk.GROOVE)
-    preview.grid(row=0, column=1, sticky="nsew", padx=12, pady=8)
-    preview_label = tk.Label(preview, text="Choose an image to preview")
-    preview_label.pack(fill="both", expand=True)
-
-    def choose_and_preview() -> None:
-        nonlocal preview_image
-        photo = choose_file(root, selected_file, preview_label)
-        if photo is not None:
-            preview_image = photo
-
-    tk.Button(actions, text="Choose an image...", command=choose_and_preview).grid(
-        row=0, column=0, padx=4, pady=4
-    )
-    tk.Button(
-        actions,
-        text="Open layout examples",
-        command=lambda: show_layout_examples(root),
-    ).grid(
-        row=0, column=1, padx=4, pady=4
-    )
-    tk.Button(
-        actions,
-        text="Open place example",
-        command=lambda: show_place_example(root),
-    ).grid(
-        row=1, column=0, columnspan=2, padx=4, pady=4
-    )
-
-    tk.Label(mainframe, textvariable=selected_file, wraplength=440).grid(
-        row=1, column=0, columnspan=2, sticky="nsew", padx=16, pady=8
-    )
-
-    # Tkinter runs callbacks (button commands, etc.) through this event loop.
-    root.mainloop()
-
 
 if __name__ == "__main__":
-    main_window()
+    app = ImageEffectsApp()
+    app.run()
